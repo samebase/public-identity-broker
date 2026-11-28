@@ -185,10 +185,10 @@ const pages = new Map<string, StaticResponse>([
         kind: "home",
         title: "Samebase Login",
         description:
-          "Add Google, GitHub, and other sign-in providers to your site without creating an OAuth app or managing client secrets.",
+          "Add Google, GitHub, and other sign-in providers to your site without API keys, cloud consoles, or OAuth apps.",
         body: `<p class="kicker">${MARK}Samebase Login</p>
-<h1>Add sign-in to your site without creating an OAuth app.</h1>
-<p class="lead"><span class="provider">${GOOGLE_ICON}Google</span>, <span class="provider">${GITHUB_ICON}GitHub</span>, and more, with no cloud consoles or client secrets. Paste one line into ChatGPT, Claude, or Cursor. No accounts are stored here.</p>
+<h1>Add sign-in to your site without API keys.</h1>
+<p class="lead"><span class="provider">${GOOGLE_ICON}Google</span>, <span class="provider">${GITHUB_ICON}GitHub</span>, and more, with no cloud consoles, OAuth apps, or client secrets. Paste one line into ChatGPT, Claude, or Cursor. No accounts are stored here.</p>
 <div class="prompt-box">
 <div class="prompt-top">
 <span>Paste into ChatGPT, Claude, or Cursor</span>
