@@ -8,9 +8,11 @@
 import { execFileSync } from "node:child_process";
 import process from "node:process";
 import * as Cloudflare from "@alchemy.run/cloudflare";
+import * as GitHub from "@alchemy.run/github";
 import { withRunRecord } from "@samebase/alchemy-kit/run-record";
 import * as Alchemy from "alchemy";
-import { Config, Effect } from "effect";
+import * as Output from "alchemy/Output";
+import { Config, Effect, Layer } from "effect";
 import Broker from "./src/broker.ts";
 
 /** The GitHub repository, `owner/name`: GITHUB_REPOSITORY in Actions, else the origin remote. */
@@ -25,7 +27,10 @@ if (repository === undefined) {
 
 export default Alchemy.Stack(
   repository,
-  { providers: Cloudflare.providers(), state: withRunRecord(Cloudflare.state()) },
+  {
+    providers: Layer.mergeAll(Cloudflare.providers(), GitHub.providers()),
+    state: withRunRecord(Cloudflare.state()),
+  },
   Effect.gen(function* () {
     const { stage } = yield* Alchemy.Stack;
     // A preview has only the pages: Google and GitHub accept only the callback address of prod.
@@ -34,6 +39,16 @@ export default Alchemy.Stack(
         main: "./src/preview.ts",
         name: `public-identity-broker-${stage}`,
       });
+      const github = yield* GitHub.GitHubEnv;
+      if (github?.pr !== undefined) {
+        yield* GitHub.Comment("PreviewComment", {
+          owner: github.owner,
+          repository: github.repository,
+          issueNumber: github.pr,
+          body: Output.interpolate`Preview of the pages at ${github.sha.slice(0, 7)}: [home](${preview.url}/), [terms](${preview.url}/terms), [privacy](${preview.url}/privacy). No sign-in.`,
+          allowDelete: true,
+        });
+      }
       return { url: preview.url };
     }
     if (stage !== "prod") {
