@@ -5,6 +5,7 @@ import { privacy, terms } from "./legal.ts";
 import { llmsTxt } from "./llms.ts";
 
 const REPOSITORY = "https://github.com/samebase/public-identity-broker";
+const ENGINE_REPOSITORY = "https://github.com/samebase/samebase/tree/main/packages/identity-broker";
 const DISCOVERY = "https://login.samebase.com/.well-known/openid-configuration";
 const MARK = `<svg viewBox="0 0 60 60" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0h60v60H0z M20 20h20v20H20z" fill="currentColor" fill-rule="evenodd"/></svg>`;
 
@@ -13,26 +14,26 @@ const style = `
     color-scheme: light dark;
     --bg: #f8f8f7; --surface: #ffffff; --fg: #141413; --muted: #66645e; --subtle: #8d8a82;
     --line: #e5e4df; --line-strong: #cfcdc6; --slate: #394447; --slate-hover: #293134;
-    --slate-fg: #fafaf8; --code-key: #141413; --code-str: #394447;
+    --slate-fg: #fafaf8; --url: #0f5f6e;
   }
   @media (prefers-color-scheme: dark) {
     :root {
       --bg: #0c0d0e; --surface: #141618; --fg: #f4f4f2; --muted: #9b9fa3; --subtle: #71767b;
       --line: #23272a; --line-strong: #373d42; --slate: #f4f4f2; --slate-hover: #e0e2e4;
-      --slate-fg: #141618; --code-key: #f4f4f2; --code-str: #9ec5cc;
+      --slate-fg: #141618; --url: #7dd3e0;
     }
   }
   * { box-sizing: border-box; }
   body { margin: 0; color: var(--fg); background: var(--bg);
     font: 15px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
   .frame { width: calc(100% - 2rem); margin: 0 auto; }
-  h1 { margin: 0; font-weight: 700; letter-spacing: -0.03em; line-height: 1.18; }
-  a { color: inherit; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
-  a:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+  h1 { margin: 0; font-weight: 700; letter-spacing: -0.03em; line-height: 1.16; }
+  a { color: inherit; text-underline-offset: 0.22em; text-decoration-thickness: 1px; }
+  a:focus-visible, button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
   .mono { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace; }
 
   footer { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; align-items: center;
-    justify-content: space-between; margin-top: 1.25rem; font-size: 0.75rem; color: var(--subtle); }
+    justify-content: space-between; margin-top: 1.125rem; font-size: 0.75rem; color: var(--subtle); }
   footer .links { display: flex; flex-wrap: wrap; gap: 0.375rem 1rem; align-items: center; }
   footer a { color: var(--subtle); text-decoration: none; }
   footer a:hover { color: var(--fg); }
@@ -46,40 +47,39 @@ const style = `
   /* Keep body in normal block flow so browser extensions that inject hidden elements into body
      (such as LanguageTool) cannot split a body-level grid and cause a layout jump after load. */
   .home .page { display: grid; min-height: 100svh; place-items: center; }
-  .home .frame { max-width: 34rem; padding: 2.5rem 0 2rem; }
+  .home .frame { max-width: 33.5rem; padding: 2.5rem 0 2rem; }
   .kicker { display: inline-flex; align-items: center; gap: 0.45rem; margin: 0 0 0.875rem;
     font-size: 0.8125rem; font-weight: 600; color: var(--muted); letter-spacing: -0.01em; }
   .kicker svg { width: 0.75em; height: 0.75em; color: var(--fg); flex: none; }
-  .home h1 { font-size: clamp(1.5rem, 4.5vw, 1.875rem); }
+  .home h1 { font-size: clamp(1.45rem, 4.4vw, 1.75rem); }
   .lead { margin: 0.75rem 0 0; color: var(--muted); font-size: 0.9375rem; }
-  .lead a { color: var(--fg); text-decoration-color: var(--line-strong); }
-  .lead a:hover { text-decoration-color: currentColor; }
 
-  .snippet { margin-top: 1.5rem; background: var(--surface); border: 1px solid var(--line); }
-  .snippet-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-    gap: 0.25rem 0.75rem; padding: 0.55rem 1rem; border-bottom: 1px solid var(--line);
+  .prompt-box { margin-top: 1.5rem; background: var(--surface); border: 1px solid var(--line); }
+  .prompt-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 0.5rem 0.75rem; padding: 0.5rem 0.875rem; border-bottom: 1px solid var(--line);
     font-size: 0.75rem; color: var(--muted); }
-  .snippet pre { margin: 0; padding: 1rem; font-size: 0.75rem; line-height: 1.65; overflow-x: auto; }
-  .snippet .k { color: var(--code-key); font-weight: 500; }
-  .snippet .s { color: var(--code-str); }
-  .snippet .p { color: var(--subtle); }
+  .copy-btn { appearance: none; background: var(--slate); border: 1px solid var(--slate);
+    color: var(--slate-fg); font: 600 0.75rem/1 system-ui, -apple-system, "Segoe UI", sans-serif;
+    padding: 0.4375rem 0.75rem; cursor: pointer; }
+  .copy-btn:hover { background: var(--slate-hover); border-color: var(--slate-hover); }
+  .prompt-body { margin: 0; padding: 1.125rem 1rem; font-size: 0.90625rem; line-height: 1.55;
+    color: var(--fg); user-select: all; }
+  .prompt-body .url { color: var(--url); font-size: 0.84375rem; }
 
-  .cta { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; align-items: center;
-    margin-top: 1.375rem; }
-  .button { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.375rem;
-    padding: 0 1rem; color: var(--slate-fg); background: var(--slate); font-size: 0.875rem;
-    font-weight: 600; text-decoration: none; }
-  .button:hover { background: var(--slate-hover); }
+  .cta { display: flex; flex-wrap: wrap; gap: 0.625rem 1.25rem; align-items: center;
+    margin-top: 1rem; }
+  .dev-link { font-size: 0.875rem; font-weight: 600; color: var(--fg); text-decoration: none; }
+  .dev-link:hover { text-decoration: underline; }
   .secondary { font-size: 0.875rem; font-weight: 500; color: var(--muted); text-decoration: none; }
   .secondary:hover { color: var(--fg); text-decoration: underline; }
 
-  .standards { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.875rem;
-    margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--line); font-size: 0.78125rem;
-    line-height: 1.6; color: var(--muted); }
-  .standards-label { color: var(--subtle); }
-  .standards a { color: var(--muted); text-decoration-color: var(--line-strong);
-    white-space: nowrap; }
-  .standards a:hover { color: var(--fg); text-decoration-color: currentColor; }
+  .provenance { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--line);
+    font-size: 0.78125rem; line-height: 1.6; color: var(--muted); }
+  .provenance p { margin: 0 0 0.5rem; }
+  .provenance a { color: var(--muted); text-decoration-color: var(--line-strong); }
+  .provenance a:hover { color: var(--fg); text-decoration-color: currentColor; }
+  .standards { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.875rem; }
+  .standards a { white-space: nowrap; }
 
   .text .frame { max-width: 40rem; padding: 2rem 0 2.5rem; overflow-wrap: break-word; }
   .text .back { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--muted);
@@ -94,6 +94,28 @@ const style = `
   .text li + li { margin-top: 0.375rem; }
   .text footer { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--line); }
 `;
+
+const copyPromptScript = `<script>
+(() => {
+  const btn = document.getElementById("copy-prompt");
+  const prompt = document.getElementById("prompt-text");
+  if (!btn || !prompt) return;
+  btn.addEventListener("click", async () => {
+    const text = (prompt.textContent || "").trim();
+    try {
+      await navigator.clipboard.writeText(text);
+      btn.textContent = "Copied";
+      setTimeout(() => { btn.textContent = "Copy prompt"; }, 1600);
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(prompt);
+      const sel = window.getSelection();
+      if (sel) { sel.removeAllRanges(); sel.addRange(range); }
+      btn.textContent = "Select & copy";
+    }
+  });
+})();
+</script>`;
 
 const footer = (extraLinks = "") => `<footer>
 <div class="links">
@@ -110,6 +132,7 @@ const document = (args: {
   readonly description: string;
   readonly body: string;
   readonly extraFooterLinks?: string;
+  readonly script?: string;
 }) => `<!doctype html>
 <html lang="en">
 <head>
@@ -123,7 +146,7 @@ const document = (args: {
 <body class="${args.kind}"><main class="page"><div class="frame">
 ${args.body}
 ${footer(args.extraFooterLinks)}
-</div></main></body>
+</div></main>${args.script ?? ""}</body>
 </html>
 `;
 
@@ -159,36 +182,34 @@ const pages = new Map<string, StaticResponse>([
         kind: "home",
         title: "Samebase Login",
         description:
-          "Google and GitHub sign-in for any site, with no registration and no client secret.",
+          "Add Google, GitHub, and other sign-in providers to any site without cloud consoles, OAuth apps, or client secrets.",
         body: `<p class="kicker">${MARK}Samebase Login</p>
-<h1>Google &amp; GitHub sign-in, with no setup.</h1>
-<p class="lead">An OpenID Connect provider implementing the IETF <a href="https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/">OAuth Client ID Metadata Document</a> draft. Host a JSON file on your site: no registration, no client secret, no stored accounts.</p>
-<div class="snippet">
-<div class="snippet-top">
-<span class="mono">https://your-site.com/oauth-client.json</span>
-<span>Issuer: login.samebase.com</span>
+<h1>Add sign-in to any site without leaving your tab.</h1>
+<p class="lead">Google, GitHub, and more, with no cloud consoles, OAuth apps, or client secrets. Paste one line into ChatGPT, Claude, or Cursor. No accounts are stored here.</p>
+<div class="prompt-box">
+<div class="prompt-top">
+<span>Paste into ChatGPT, Claude, or Cursor</span>
+<button type="button" class="copy-btn" id="copy-prompt">Copy prompt</button>
 </div>
-<pre class="mono"><span class="p">{</span>
-  <span class="k">"client_id"</span><span class="p">:</span> <span class="s">"https://your-site.com/oauth-client.json"</span><span class="p">,</span>
-  <span class="k">"client_name"</span><span class="p">:</span> <span class="s">"My site"</span><span class="p">,</span>
-  <span class="k">"redirect_uris"</span><span class="p">:</span> <span class="p">[</span><span class="s">"https://your-site.com/auth/callback"</span><span class="p">],</span>
-  <span class="k">"token_endpoint_auth_methods_supported"</span><span class="p">:</span> <span class="p">[</span><span class="s">"none"</span><span class="p">]</span>
-<span class="p">}</span></pre>
+<p class="prompt-body" id="prompt-text">Add sign-in to my site using <span class="mono url">https://login.samebase.com/llms.txt</span></p>
 </div>
 <div class="cta">
-<a class="button" href="${REPOSITORY}#add-sign-in-to-your-site">Read the guide &rarr;</a>
-<a class="secondary" href="${REPOSITORY}">Source on GitHub</a>
+<a class="dev-link" href="${REPOSITORY}#add-sign-in-to-your-site">Developer guide &rarr;</a>
+<a class="secondary" href="${ENGINE_REPOSITORY}">Source on GitHub</a>
 </div>
+<div class="provenance">
+<p>Open-source OpenID Connect provider, tested against the <a href="${ENGINE_REPOSITORY}/test/conformance">OpenID conformance suite</a>.</p>
 <div class="standards">
-<span class="standards-label">Standards</span>
 <a href="https://openid.net/specs/openid-connect-core-1_0.html">OpenID Connect 1.0</a>
 <a href="https://www.rfc-editor.org/rfc/rfc7636.html">PKCE (RFC 7636)</a>
 <a href="https://www.rfc-editor.org/rfc/rfc9700.html">OAuth 2.0 Security BCP (RFC 9700)</a>
 <a class="mono" href="https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/">draft-ietf-oauth-client-id-metadata-document</a>
+</div>
 </div>`,
         extraFooterLinks: `
 <a class="mono" href="/llms.txt">llms.txt</a>
 <a class="mono" href="${DISCOVERY}">/.well-known/openid-configuration</a>`,
+        script: copyPromptScript,
       }),
     },
   ],

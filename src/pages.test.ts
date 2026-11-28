@@ -25,6 +25,8 @@ test("the HTML pages answer GET with HTML", async () => {
   }
   const home = await bodyText(run("/"));
   expect(home).toContain("Samebase Login");
+  expect(home).toContain("https://login.samebase.com/llms.txt");
+  expect(home).toContain("OpenID conformance suite");
   expect(home).toContain("draft-ietf-oauth-client-id-metadata-document");
   expect(home).toContain("/llms.txt");
 });
