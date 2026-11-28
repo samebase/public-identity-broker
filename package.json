@@ -11,7 +11,7 @@
     "test": "vp test"
   },
   "dependencies": {
-    "@samebase/identity-broker": "0.47.0",
+    "@samebase/identity-broker": "0.48.0",
     "effect": "4.1.4"
   },
   "devDependencies": {

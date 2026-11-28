@@ -43,7 +43,7 @@ export default class Broker extends Cloudflare.Worker<Broker>()(
           clientSecret: Config.Redacted("AUTH_GITHUB_CLIENT_SECRET"),
         }),
       ],
-      registration: Registration.clientIdMetadataDocuments(),
+      registration: Registration.clientIdMetadataDocuments({ hosts: "any" }),
       moderation: moderation({ key: Config.Redacted("IDENTITY_BROKER_MODERATION_KEY") }),
       service: {
         name: "Samebase",
