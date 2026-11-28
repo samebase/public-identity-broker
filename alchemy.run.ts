@@ -1,16 +1,18 @@
-// The stack of the public identity broker, with one stage: `prod` deploys the Worker of src/broker.ts
-// at https://login.samebase.com. The stack is named after the repository; its state is in the
-// team's Convex store (`alchemy-state-store`). A run needs CONVEX_ACCESS_TOKEN,
-// CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, and the broker's secrets GOOGLE_CLIENT_ID,
-// GOOGLE_CLIENT_SECRET, AUTH_GITHUB_CLIENT_ID, AUTH_GITHUB_CLIENT_SECRET, IDENTITY_BROKER_KEYS and
+// The stack of the public identity broker. The stage `prod` deploys the Worker of src/broker.ts at
+// https://login.samebase.com. A stage `pr-<number>` deploys only the pages (src/preview.ts) on
+// workers.dev. The stack is named after the repository; its state is in the Cloudflare account's
+// state store (`alchemy-state-store`). A run needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID;
+// `prod` also needs the broker's secrets GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET,
+// AUTH_GITHUB_CLIENT_ID, AUTH_GITHUB_CLIENT_SECRET, IDENTITY_BROKER_KEYS and
 // IDENTITY_BROKER_MODERATION_KEY.
 import { execFileSync } from "node:child_process";
 import process from "node:process";
 import * as Cloudflare from "@alchemy.run/cloudflare";
-import * as Convex from "@samebase/alchemy-convex";
+import { withRunRecord } from "@samebase/alchemy-kit/run-record";
 import * as Alchemy from "alchemy";
 import { Config, Effect } from "effect";
 import Broker from "./src/broker.ts";
+import PagesPreview from "./src/preview.ts";
 
 /** The GitHub repository, `owner/name`: GITHUB_REPOSITORY in Actions, else the origin remote. */
 const repository =
@@ -24,12 +26,16 @@ if (repository === undefined) {
 
 export default Alchemy.Stack(
   repository,
-  { providers: Cloudflare.providers(), state: Convex.withRunRecord(Convex.state()) },
+  { providers: Cloudflare.providers(), state: withRunRecord(Cloudflare.state()) },
   Effect.gen(function* () {
     const { stage } = yield* Alchemy.Stack;
-    // One stage: Google and GitHub accept only the exact callback address of login.samebase.com.
+    // A preview has only the pages: Google and GitHub accept only the callback address of prod.
+    if (/^pr-\d+$/.test(stage)) {
+      const preview = yield* PagesPreview;
+      return { url: preview.url };
+    }
     if (stage !== "prod") {
-      throw new Error(`This stack has one stage, prod. The stage ${stage} is not deployed.`);
+      throw new Error(`The stages are prod and pr-<number>. The stage ${stage} is not deployed.`);
     }
     const broker = yield* Broker;
     // The broker reads the moderation key in each request, so the stack binds it.

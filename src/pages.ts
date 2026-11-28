@@ -96,6 +96,7 @@ const textPage = (page: {
 ${page.body}`,
   });
 
+/** The HTML of each page, by path. */
 const pages = new Map([
   [
     "/",
