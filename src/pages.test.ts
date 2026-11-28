@@ -14,16 +14,38 @@ const run = (path: string, method = "GET") =>
     ),
   );
 
-test("the pages answer GET with HTML", () => {
+const bodyText = (response: HttpServerResponse.HttpServerResponse) =>
+  HttpServerResponse.toWeb(response).text();
+
+test("the HTML pages answer GET with HTML", async () => {
   for (const path of ["/", "/terms", "/privacy?from=signin"]) {
     const response = run(path);
     expect(response.status).toBe(200);
     expect(response.headers["content-type"]).toBe("text/html; charset=utf-8");
   }
+  const home = await bodyText(run("/"));
+  expect(home).toContain("Samebase Login");
+  expect(home).toContain("draft-ietf-oauth-client-id-metadata-document");
+  expect(home).toContain("/llms.txt");
+});
+
+test("/llms.txt answers GET and HEAD with markdown", async () => {
+  const response = run("/llms.txt");
+  expect(response.status).toBe(200);
+  expect(response.headers["content-type"]).toBe("text/markdown; charset=utf-8");
+  const text = await bodyText(response);
+  expect(text).toContain("https://login.samebase.com");
+  expect(text).toContain("connector=google");
+
+  const head = run("/llms.txt", "HEAD");
+  expect(head.status).toBe(200);
+  expect(head.headers["content-type"]).toBe("text/markdown; charset=utf-8");
+  expect(await bodyText(head)).toBe("");
 });
 
 test("other paths and methods reach the broker", () => {
   expect(run("/authorize").status).toBe(299);
   expect(run("/terms/").status).toBe(299);
   expect(run("/terms", "POST").status).toBe(299);
+  expect(run("/llms.txt", "POST").status).toBe(299);
 });

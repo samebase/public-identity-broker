@@ -2,59 +2,103 @@ import { Effect } from "effect";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import { privacy, terms } from "./legal.ts";
+import { llmsTxt } from "./llms.ts";
 
 const REPOSITORY = "https://github.com/samebase/public-identity-broker";
+const DISCOVERY = "https://login.samebase.com/.well-known/openid-configuration";
+const MARK = `<svg viewBox="0 0 60 60" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0h60v60H0z M20 20h20v20H20z" fill="currentColor" fill-rule="evenodd"/></svg>`;
 
 const style = `
-  :root { color-scheme: light dark; --fg: #18181b; --muted: #71717a; --bg: #fafafa;
-    --line: #e4e4e7; --slate: #394447; --slate-fg: #fff; }
-  @media (prefers-color-scheme: dark) {
-    :root { --fg: #fafafa; --muted: #a1a1aa; --bg: #09090b; --line: #27272a;
-      --slate: #fafafa; --slate-fg: #18181b; }
+  :root {
+    color-scheme: light dark;
+    --bg: #f8f8f7; --surface: #ffffff; --fg: #141413; --muted: #66645e; --subtle: #8d8a82;
+    --line: #e5e4df; --line-strong: #cfcdc6; --slate: #394447; --slate-hover: #293134;
+    --slate-fg: #fafaf8; --code-key: #141413; --code-str: #394447;
   }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0c0d0e; --surface: #141618; --fg: #f4f4f2; --muted: #9b9fa3; --subtle: #71767b;
+      --line: #23272a; --line-strong: #373d42; --slate: #f4f4f2; --slate-hover: #e0e2e4;
+      --slate-fg: #141618; --code-key: #f4f4f2; --code-str: #9ec5cc;
+    }
+  }
+  * { box-sizing: border-box; }
   body { margin: 0; color: var(--fg); background: var(--bg);
-    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    font: 15px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
   .frame { width: calc(100% - 2rem); margin: 0 auto; }
-  h1 { margin: 0; font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; }
+  h1 { margin: 0; font-weight: 700; letter-spacing: -0.03em; line-height: 1.18; }
   a { color: inherit; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
   a:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
-  footer { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; align-items: center;
-    margin-top: 3rem; font-size: 0.75rem; }
-  footer a { color: var(--muted); text-decoration: none; }
+  .mono { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace; }
+
+  footer { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; align-items: center;
+    justify-content: space-between; margin-top: 1.25rem; font-size: 0.75rem; color: var(--subtle); }
+  footer .links { display: flex; flex-wrap: wrap; gap: 0.375rem 1rem; align-items: center; }
+  footer a { color: var(--subtle); text-decoration: none; }
   footer a:hover { color: var(--fg); }
   /* The standard Samebase mark: the square, the name in bold, an underline on hover. */
+  .samebase { color: var(--muted); }
   .samebase span { border-bottom: 1px solid transparent; white-space: nowrap; }
   .samebase:hover span { border-bottom-color: currentColor; }
-  .samebase svg { display: inline-block; width: 0.75em; height: 0.75em; margin-right: 0.15em;
+  .samebase svg { display: inline-block; width: 0.75em; height: 0.75em; margin-right: 0.25em;
     vertical-align: baseline; }
 
   .home { display: grid; min-height: 100svh; place-items: center; }
-  .home .frame { max-width: 38rem; padding: 2rem 0; text-align: center; }
-  .home .name { margin: 0 0 1rem; font-weight: 600; }
-  .home h1 { font-size: clamp(1.75rem, 5vw, 2.25rem); }
-  .home footer { justify-content: center; }
-  .lead { margin: 1rem 0 0; color: var(--muted); font-size: 1.0625rem; }
-  .cta { display: flex; flex-wrap: wrap; gap: 1.25rem; align-items: center; justify-content: center;
-    margin-top: 1.75rem; }
-  .button { display: inline-flex; align-items: center; min-height: 2.5rem; padding: 0 1.125rem;
-    color: var(--slate-fg); background: var(--slate); font-size: 0.9375rem; font-weight: 600;
-    text-decoration: none; }
+  .home .frame { max-width: 34rem; padding: 2.5rem 0 2rem; }
+  .kicker { display: inline-flex; align-items: center; gap: 0.45rem; margin: 0 0 0.875rem;
+    font-size: 0.8125rem; font-weight: 600; color: var(--muted); letter-spacing: -0.01em; }
+  .kicker svg { width: 0.75em; height: 0.75em; color: var(--fg); flex: none; }
+  .home h1 { font-size: clamp(1.5rem, 4.5vw, 1.875rem); }
+  .lead { margin: 0.75rem 0 0; color: var(--muted); font-size: 0.9375rem; }
+  .lead a { color: var(--fg); text-decoration-color: var(--line-strong); }
+  .lead a:hover { text-decoration-color: currentColor; }
+
+  .snippet { margin-top: 1.5rem; background: var(--surface); border: 1px solid var(--line); }
+  .snippet-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 0.25rem 0.75rem; padding: 0.55rem 1rem; border-bottom: 1px solid var(--line);
+    font-size: 0.75rem; color: var(--muted); }
+  .snippet pre { margin: 0; padding: 1rem; font-size: 0.75rem; line-height: 1.65; overflow-x: auto; }
+  .snippet .k { color: var(--code-key); font-weight: 500; }
+  .snippet .s { color: var(--code-str); }
+  .snippet .p { color: var(--subtle); }
+
+  .cta { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; align-items: center;
+    margin-top: 1.375rem; }
+  .button { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.375rem;
+    padding: 0 1rem; color: var(--slate-fg); background: var(--slate); font-size: 0.875rem;
+    font-weight: 600; text-decoration: none; }
+  .button:hover { background: var(--slate-hover); }
+  .secondary { font-size: 0.875rem; font-weight: 500; color: var(--muted); text-decoration: none; }
+  .secondary:hover { color: var(--fg); text-decoration: underline; }
+
+  .standards { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.875rem;
+    margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--line); font-size: 0.78125rem;
+    line-height: 1.6; color: var(--muted); }
+  .standards-label { color: var(--subtle); }
+  .standards a { color: var(--muted); text-decoration-color: var(--line-strong);
+    white-space: nowrap; }
+  .standards a:hover { color: var(--fg); text-decoration-color: currentColor; }
 
   .text .frame { max-width: 40rem; padding: 2rem 0 2.5rem; overflow-wrap: break-word; }
-  .text .back { color: var(--muted); font-size: 0.875rem; text-decoration: none; }
+  .text .back { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--muted);
+    font-size: 0.875rem; font-weight: 500; text-decoration: none; }
+  .text .back svg { width: 0.7em; height: 0.7em; color: var(--fg); flex: none; }
   .text .back:hover { color: var(--fg); }
-  .text h1 { margin-top: 2rem; font-size: clamp(1.625rem, 5vw, 2rem); }
+  .text h1 { margin-top: 1.75rem; font-size: clamp(1.5rem, 4.5vw, 1.875rem); }
   .text .date { margin: 0.5rem 0 0; color: var(--muted); font-size: 0.875rem; }
-  .text h2 { margin: 2.25rem 0 0; font-size: 1.0625rem; line-height: 1.4; }
+  .text h2 { margin: 2rem 0 0; font-size: 1rem; line-height: 1.4; }
   .text p, .text ul { margin: 0.75rem 0 0; }
   .text ul { padding-left: 1.25rem; }
   .text li + li { margin-top: 0.375rem; }
+  .text footer { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--line); }
 `;
 
-const footer = `<footer>
+const footer = (extraLinks = "") => `<footer>
+<div class="links">
 <a href="/privacy">Privacy</a>
-<a href="/terms">Terms</a>
-<a class="samebase" href="https://samebase.com" target="_blank" rel="noopener noreferrer"><span><b><svg viewBox="0 0 60 60" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0h60v60H0z M20 20h20v20H20z" fill="currentColor" fill-rule="evenodd"/></svg>Samebase</b></span></a>
+<a href="/terms">Terms</a>${extraLinks}
+</div>
+<a class="samebase" href="https://samebase.com" target="_blank" rel="noopener noreferrer"><span><b>${MARK}Samebase</b></span></a>
 </footer>`;
 
 /** A whole page of this host: the shared look around `body`, centered for `home`. */
@@ -63,6 +107,7 @@ const document = (args: {
   readonly title: string;
   readonly description: string;
   readonly body: string;
+  readonly extraFooterLinks?: string;
 }) => `<!doctype html>
 <html lang="en">
 <head>
@@ -70,11 +115,12 @@ const document = (args: {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${args.title}</title>
 <meta name="description" content="${args.description}">
+<link rel="alternate" type="text/markdown" href="/llms.txt">
 <style>${style}</style>
 </head>
 <body class="${args.kind}"><div class="frame">
 ${args.body}
-${footer}
+${footer(args.extraFooterLinks)}
 </div></body>
 </html>
 `;
@@ -90,32 +136,63 @@ const textPage = (page: {
     kind: "text",
     title: page.title,
     description: page.description,
-    body: `<a class="back" href="/">Samebase Login</a>
+    body: `<a class="back" href="/">${MARK}Samebase Login</a>
 <h1>${page.title}</h1>
 <p class="date">${page.date}</p>
 ${page.body}`,
   });
 
-/** The HTML of each page, by path. */
-const pages = new Map([
+type StaticResponse = {
+  readonly body: string;
+  readonly contentType: string;
+};
+
+/** The static pages and text files of this host, by path. */
+const pages = new Map<string, StaticResponse>([
   [
     "/",
-    document({
-      kind: "home",
-      title: "Samebase Login",
-      description:
-        "Google and GitHub sign-in for any site, with no registration and no client secret.",
-      body: `<p class="name">Samebase Login</p>
-<h1>Google and GitHub sign-in for any site</h1>
-<p class="lead">An OpenID Connect provider that implements <a href="https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/">OAuth Client ID Metadata Documents</a>: your site's client id is the URL of a JSON file on your site. No registration, no client secret.</p>
+    {
+      contentType: "text/html; charset=utf-8",
+      body: document({
+        kind: "home",
+        title: "Samebase Login",
+        description:
+          "Google and GitHub sign-in for any site, with no registration and no client secret.",
+        body: `<p class="kicker">${MARK}Samebase Login</p>
+<h1>Google &amp; GitHub sign-in, with no setup.</h1>
+<p class="lead">An OpenID Connect provider implementing the IETF <a href="https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/">OAuth Client ID Metadata Document</a> draft. Host a JSON file on your site: no registration, no client secret, no stored accounts.</p>
+<div class="snippet">
+<div class="snippet-top">
+<span class="mono">https://your-site.com/oauth-client.json</span>
+<span>Issuer: login.samebase.com</span>
+</div>
+<pre class="mono"><span class="p">{</span>
+  <span class="k">"client_id"</span><span class="p">:</span> <span class="s">"https://your-site.com/oauth-client.json"</span><span class="p">,</span>
+  <span class="k">"client_name"</span><span class="p">:</span> <span class="s">"My site"</span><span class="p">,</span>
+  <span class="k">"redirect_uris"</span><span class="p">:</span> <span class="p">[</span><span class="s">"https://your-site.com/auth/callback"</span><span class="p">],</span>
+  <span class="k">"token_endpoint_auth_methods_supported"</span><span class="p">:</span> <span class="p">[</span><span class="s">"none"</span><span class="p">]</span>
+<span class="p">}</span></pre>
+</div>
 <div class="cta">
-<a class="button" href="${REPOSITORY}#add-sign-in-to-your-site">Read the guide</a>
-<a href="${REPOSITORY}">Source on GitHub</a>
+<a class="button" href="${REPOSITORY}#add-sign-in-to-your-site">Read the guide &rarr;</a>
+<a class="secondary" href="${REPOSITORY}">Source on GitHub</a>
+</div>
+<div class="standards">
+<span class="standards-label">Standards</span>
+<a href="https://openid.net/specs/openid-connect-core-1_0.html">OpenID Connect 1.0</a>
+<a href="https://www.rfc-editor.org/rfc/rfc7636.html">PKCE (RFC 7636)</a>
+<a href="https://www.rfc-editor.org/rfc/rfc9700.html">OAuth 2.0 Security BCP (RFC 9700)</a>
+<a class="mono" href="https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/">draft-ietf-oauth-client-id-metadata-document</a>
 </div>`,
-    }),
+        extraFooterLinks: `
+<a class="mono" href="/llms.txt">llms.txt</a>
+<a class="mono" href="${DISCOVERY}">/.well-known/openid-configuration</a>`,
+      }),
+    },
   ],
-  ["/terms", textPage(terms)],
-  ["/privacy", textPage(privacy)],
+  ["/terms", { contentType: "text/html; charset=utf-8", body: textPage(terms) }],
+  ["/privacy", { contentType: "text/html; charset=utf-8", body: textPage(privacy) }],
+  ["/llms.txt", { contentType: "text/markdown; charset=utf-8", body: llmsTxt }],
 ]);
 
 /** The icon of samebase.com, its 32 px PNG. A browser asks for it on every page of this host. */
@@ -127,8 +204,8 @@ const icon = Uint8Array.from(
 );
 
 /**
- * The broker with the pages of this host, for a person who opens them: `/`, `/terms`, `/privacy`,
- * and the icon at `/favicon.ico`.
+ * The broker with the static pages of this host: `/`, `/terms`, `/privacy`, `/llms.txt`, and the
+ * icon at `/favicon.ico`.
  */
 export const withPages = <E, R>(
   fetch: Effect.Effect<HttpServerResponse.HttpServerResponse, E, R>,
@@ -150,8 +227,8 @@ export const withPages = <E, R>(
     if (page === undefined) {
       return yield* fetch;
     }
-    return HttpServerResponse.text(head ? "" : page, {
-      contentType: "text/html; charset=utf-8",
+    return HttpServerResponse.text(head ? "" : page.body, {
+      contentType: page.contentType,
       headers: { "cache-control": "public, max-age=3600" },
     });
   });
