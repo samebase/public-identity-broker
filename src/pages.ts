@@ -63,8 +63,9 @@ const style = `
     padding: 0.4375rem 0.75rem; cursor: pointer; }
   .copy-btn:hover { background: var(--slate-hover); border-color: var(--slate-hover); }
   .prompt-body { margin: 0; padding: 1.125rem 1rem; font-size: 0.90625rem; line-height: 1.55;
-    color: var(--fg); user-select: all; }
-  .prompt-body .url { color: var(--url); font-size: 0.84375rem; }
+    color: var(--fg); }
+  .prompt-body .url { color: var(--url); font-size: 0.84375rem; text-decoration: none; }
+  .prompt-body .url:hover { text-decoration: underline; }
 
   .cta { display: flex; flex-wrap: wrap; gap: 0.625rem 1.25rem; align-items: center;
     margin-top: 1rem; }
@@ -73,13 +74,10 @@ const style = `
   .secondary { font-size: 0.875rem; font-weight: 500; color: var(--muted); text-decoration: none; }
   .secondary:hover { color: var(--fg); text-decoration: underline; }
 
-  .provenance { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--line);
+  .provenance { margin: 2rem 0 0; padding-top: 1rem; border-top: 1px solid var(--line);
     font-size: 0.78125rem; line-height: 1.6; color: var(--muted); }
-  .provenance p { margin: 0 0 0.5rem; }
   .provenance a { color: var(--muted); text-decoration-color: var(--line-strong); }
   .provenance a:hover { color: var(--fg); text-decoration-color: currentColor; }
-  .standards { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.875rem; }
-  .standards a { white-space: nowrap; }
 
   .text .frame { max-width: 40rem; padding: 2rem 0 2.5rem; overflow-wrap: break-word; }
   .text .back { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--muted);
@@ -191,23 +189,14 @@ const pages = new Map<string, StaticResponse>([
 <span>Paste into ChatGPT, Claude, or Cursor</span>
 <button type="button" class="copy-btn" id="copy-prompt">Copy prompt</button>
 </div>
-<p class="prompt-body" id="prompt-text">Add sign-in to my site using <span class="mono url">https://login.samebase.com/llms.txt</span></p>
+<p class="prompt-body" id="prompt-text">Add sign-in to my site using <a class="mono url" href="/llms.txt">https://login.samebase.com/llms.txt</a></p>
 </div>
 <div class="cta">
 <a class="dev-link" href="${REPOSITORY}#add-sign-in-to-your-site">Developer guide &rarr;</a>
 <a class="secondary" href="${ENGINE_REPOSITORY}">Source on GitHub</a>
 </div>
-<div class="provenance">
-<p>Open-source OpenID Connect provider, tested against the <a href="${ENGINE_REPOSITORY}/test/conformance">OpenID conformance suite</a>.</p>
-<div class="standards">
-<a href="https://openid.net/specs/openid-connect-core-1_0.html">OpenID Connect 1.0</a>
-<a href="https://www.rfc-editor.org/rfc/rfc7636.html">PKCE (RFC 7636)</a>
-<a href="https://www.rfc-editor.org/rfc/rfc9700.html">OAuth 2.0 Security BCP (RFC 9700)</a>
-<a class="mono" href="https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/">draft-ietf-oauth-client-id-metadata-document</a>
-</div>
-</div>`,
+<p class="provenance">Open-source OpenID Connect provider implementing the IETF <a href="https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/">OAuth Client ID Metadata Document</a> draft, tested against the <a href="${ENGINE_REPOSITORY}/test/conformance">OpenID conformance suite</a>.</p>`,
         extraFooterLinks: `
-<a class="mono" href="/llms.txt">llms.txt</a>
 <a class="mono" href="${DISCOVERY}">/.well-known/openid-configuration</a>`,
         script: copyPromptScript,
       }),
