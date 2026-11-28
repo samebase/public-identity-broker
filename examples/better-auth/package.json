@@ -1,0 +1,23 @@
+{
+  "name": "better-auth-example",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "deploy": "alchemy deploy",
+    "destroy": "alchemy destroy",
+    "generate": "pnpm dlx auth@1.7.28 generate --config auth.ts --adapter kysely --dialect sqlite --output migrations/0001_better_auth.sql --yes",
+    "typecheck": "tsc --project tsconfig.json"
+  },
+  "dependencies": {
+    "better-auth": "1.7.28"
+  },
+  "devDependencies": {
+    "@alchemy.run/cloudflare": "2.0.0-beta.87",
+    "@cloudflare/workers-types": "5.20261028.1",
+    "@types/node": "26.6.6",
+    "alchemy": "2.0.0-beta.87",
+    "effect": "4.1.4",
+    "typescript": "7.0.2"
+  }
+}

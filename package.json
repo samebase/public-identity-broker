@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "check": "vp check && pnpm run typecheck && vp test",
-    "typecheck": "tsc --project tsconfig.worker.json && tsc --project tsconfig.node.json",
+    "typecheck": "tsc --project tsconfig.worker.json && tsc --project tsconfig.node.json && tsc --project examples/better-auth/tsconfig.json",
     "format": "vp fmt",
     "lint": "vp lint --report-unused-disable-directives",
     "test": "vp test"
