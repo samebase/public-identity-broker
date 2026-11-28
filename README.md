@@ -74,6 +74,17 @@ GitHub there. The broker reads your file at the first sign-in, and again after i
 `Cache-Control: max-age` (1 hour without one, at most 24 hours). The package README has the
 [full rules](https://github.com/samebase/samebase/blob/main/packages/identity-broker/README.md#sign-in-with-a-client-id-metadata-document).
 
+[`examples/better-auth`](./examples/better-auth) is a whole site of this kind: a Cloudflare Worker
+with [Better Auth](https://www.better-auth.com), users in D1, and one command to deploy.
+
+### Show only some providers
+
+Add `connector` to the authorize address, with one provider or several separated by spaces:
+`connector=google` shows only Google, and `connector=google github` shows both. Without it, the page
+shows every provider. The broker refuses a name it does not have. It is not a standard OpenID
+Connect parameter. With `openid-client`, add `connector: "google"` to the parameters of
+`buildAuthorizationUrl`.
+
 ## Operate
 
 `.github/workflows/alchemy.yml` deploys the stack of `alchemy.run.ts`, one stage `prod`, on each
