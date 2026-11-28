@@ -9,7 +9,8 @@ users.
 
 The broker is [`@samebase/identity-broker`](https://www.npmjs.com/package/@samebase/identity-broker)
 with its CIMD layer, on a Cloudflare Worker, plus the settings of this repository. It is a shared
-service under [Samebase's terms](https://samebase.com/terms).
+service under [its own terms](https://login.samebase.com/terms) and
+[privacy notice](https://login.samebase.com/privacy).
 
 ## Add sign-in to your site
 

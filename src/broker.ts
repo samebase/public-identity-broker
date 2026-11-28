@@ -10,7 +10,7 @@ import * as Connectors from "@samebase/identity-broker/connectors";
 import { moderation } from "@samebase/identity-broker/moderation";
 import * as Registration from "@samebase/identity-broker/registration";
 import { Config, Effect } from "effect";
-import { withHome } from "./home.ts";
+import { withPages } from "./pages.ts";
 import { AUTHORIZE_LIMIT, limitAuthorize } from "./limit.ts";
 
 const ISSUER = "https://login.samebase.com";
@@ -47,12 +47,12 @@ export default class Broker extends Cloudflare.Worker<Broker>()(
       moderation: moderation({ key: Config.Redacted("IDENTITY_BROKER_MODERATION_KEY") }),
       service: {
         name: "Samebase",
-        terms: "https://samebase.com/terms",
-        privacy: "https://samebase.com/privacy",
+        terms: "https://login.samebase.com/terms",
+        privacy: "https://login.samebase.com/privacy",
       },
     });
     return {
-      fetch: withHome(
+      fetch: withPages(
         limitAuthorize(
           (key) =>
             limit.limit({ key }).pipe(
