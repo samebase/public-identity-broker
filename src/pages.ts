@@ -118,17 +118,39 @@ const pages = new Map([
   ["/privacy", textPage(privacy)],
 ]);
 
-/** The broker with the pages of this host, for a person who opens them: `/`, `/terms`, `/privacy`. */
+/** The icon of samebase.com, its 32 px PNG. A browser asks for it on every page of this host. */
+const icon = Uint8Array.from(
+  atob(
+    "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAABmJLR0QA/wD/AP+gvaeTAAAAU0lEQVRIiWP8//8/Ay0BE01NHxYWsCBzrFw9qGLosd074OyhH0SjFowAC1gIK0FN18iAmHwz9INo1IIRYAFR+YCSemLoB9GoBSPAAsbRtumAWwAAJY0NBvWVM2kAAAAASUVORK5CYII=",
+  ),
+  (char) => char.charCodeAt(0),
+);
+
+/**
+ * The broker with the pages of this host, for a person who opens them: `/`, `/terms`, `/privacy`,
+ * and the icon at `/favicon.ico`.
+ */
 export const withPages = <E, R>(
   fetch: Effect.Effect<HttpServerResponse.HttpServerResponse, E, R>,
 ) =>
   Effect.gen(function* () {
     const request = yield* HttpServerRequest.HttpServerRequest;
-    const page = pages.get(request.url.split("?", 1)[0] ?? "");
-    if (page === undefined || (request.method !== "GET" && request.method !== "HEAD")) {
+    const head = request.method === "HEAD";
+    if (request.method !== "GET" && !head) {
       return yield* fetch;
     }
-    return HttpServerResponse.text(request.method === "HEAD" ? "" : page, {
+    const path = request.url.split("?", 1)[0] ?? "";
+    if (path === "/favicon.ico") {
+      return HttpServerResponse.uint8Array(head ? new Uint8Array() : icon, {
+        contentType: "image/png",
+        headers: { "cache-control": "public, max-age=86400" },
+      });
+    }
+    const page = pages.get(path);
+    if (page === undefined) {
+      return yield* fetch;
+    }
+    return HttpServerResponse.text(head ? "" : page, {
       contentType: "text/html; charset=utf-8",
       headers: { "cache-control": "public, max-age=3600" },
     });
