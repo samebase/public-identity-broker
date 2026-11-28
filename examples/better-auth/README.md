@@ -29,10 +29,10 @@ D1. There is no registration and no client secret: the site's `client_id` is the
 Open the address and choose **Sign in with Google**. `pnpm run destroy` removes the Worker and its
 database.
 
-## Change the name
+## The client file
 
-The broker's page shows `client_name` from `clientMetadata` in `src/worker.ts`. The broker reads the
-file again after its `Cache-Control: max-age`, one day here.
+The broker's page shows the host of your site, not `client_name`. The broker reads the file again
+after its `Cache-Control: max-age`, one day here.
 
 ## Show GitHub too
 

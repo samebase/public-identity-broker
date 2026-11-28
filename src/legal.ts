@@ -12,7 +12,7 @@ export const terms = {
 <h2>If your site uses the service</h2>
 <ul>
 <li>Use the service only to sign people in to your own site.</li>
-<li>Your client file must be true: its name is the name of your site, and its return addresses are yours.</li>
+<li>Your client file must describe your own site.</li>
 <li>Do not pretend to be another person, site or service. Do not use the service to break the law, to deceive people, or to get into accounts or systems without permission.</li>
 <li>Do not disrupt the service or go around its limits.</li>
 <li>You are responsible for your site and for the personal information that it receives from the service. Tell your users what you do with it.</li>
