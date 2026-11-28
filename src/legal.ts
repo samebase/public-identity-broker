@@ -56,25 +56,26 @@ export const privacy = {
 
 <h2>When you sign in</h2>
 <ul>
-<li>You choose Google or GitHub. That provider gives the service your account ID there, your name, the address of your profile picture, and your email address with whether it is verified. From GitHub, the service takes only a verified email address, and uses your GitHub login as your name if you have not set a name.</li>
-<li>The service gives the site that you sign in to an ID for you and the name of the provider that you chose. If the site asks for them, it also gives your email address with whether it is verified, your name, and the address of your profile picture. If the site asks for a recent login, it also gives the time of your login.</li>
+<li>You choose Google or GitHub. From that provider, the service takes your account ID there, your name, the address of your profile picture, and your email address with whether it is verified. It ignores the rest of what the provider sends. From GitHub, the service takes only a verified email address, and uses your GitHub login as your name if you have not set a name.</li>
+<li>The service gives the site that you sign in to an ID for you and the name of the provider that you chose. If the site asks for them, it also gives your email address with whether it is verified, your name, and the address of your profile picture. If the site asks for a recent login, the service refuses the sign-in, because it cannot confirm one with Google or GitHub.</li>
 <li>The ID is the provider's name and your account ID there, such as <code>google:1234</code>. It is the same for every site that uses the service, so those sites can tell that they have the same user.</li>
 <li>The legal basis is Samebase's legitimate interest in providing the sign-in that you ask for.</li>
 </ul>
 
 <h2>What the service keeps</h2>
 <ul>
-<li>Your information from the provider: only while the sign-in runs. The service deletes it when the site collects the sign-in. If the site never does, the service deletes it within about half an hour.</li>
+<li>Your information from the provider: only while the sign-in runs. The service deletes it when the site collects the sign-in. If the site never does, the service deletes it within about half an hour. Cloudflare's storage can restore its state from any time in the last 30 days, so a deleted value stays in that history for 30 days. The service does not use that history.</li>
 <li>A cookie: during a sign-in, your browser holds one cookie from the service. It holds a random value that ties the sign-in to your browser. It lasts 10 minutes, and the service deletes it when it sends you back to the site.</li>
-<li>Your IP address: the service uses it only to count sign-in starts from your network, at most 30 a minute. Cloudflare's rate limiter holds that count. The service does not store your IP address or write it to a log.</li>
-<li>Log lines: the service writes a line for each sign-in, and for each sign-in that a block or a limit refuses. The line names the site's client file, and Google or GitHub. When something fails, the line names the provider or the endpoint, and the kind of error. No line names you, your email address, your IP address or your ID. Cloudflare keeps these lines in its Workers logs.</li>
+<li>Your IP address: the service uses it only to limit sign-in starts from your network to about 30 a minute. Cloudflare's rate limiter keeps that count under your IPv4 address, or under the first half of your IPv6 address. The service does not store your IP address, and it is not in the stored log lines.</li>
+<li>Log lines: the service writes a line when a site collects a sign-in, when it refuses a sign-in because of a block, a limit or the site's client file, and when a step fails. The line names the site's client file and Google or GitHub, or the reason for the refusal, or the kind of error. The service writes no name, email address, IP address or ID into a line.</li>
+<li>Cloudflare stores each line in its Workers Logs with the method and the full address of the request. That address holds what the site put in it. After a failed return from Google or GitHub, it holds the code and state that they sent. Cloudflare hides long random values in the address, but not every value. Cloudflare keeps these lines for 7 days.</li>
 </ul>
 
 <h2>What the service does not do</h2>
 <ul>
 <li>It keeps no account or profile for you, and no record of your sign-ins.</li>
 <li>It does not keep the access tokens that Google or GitHub give it. It uses them only to read your information at that moment.</li>
-<li>Its pages load no scripts, ads or analytics.</li>
+<li>Its pages load no ads or analytics. Cloudflare adds its bot check script to them, which can set a cookie named cf_clearance.</li>
 <li>It does not sell personal information or use it for advertising.</li>
 </ul>
 
@@ -87,7 +88,7 @@ export const privacy = {
 </ul>
 
 <h2>For a site's developer</h2>
-<p>When a sign-in to your site starts, the service reads your client file. It keeps a record of your site: the address of the file, its return addresses, when the record was made, and the time of the last sign-in. A sign-in after the file's cache time reads the file again. That time is the one that your file sets, at most 24 hours, or 1 hour if it sets none. The service deletes the record 14 days after the last sign-in. If nobody signs in, it deletes the record 24 hours after it last read the file. It also deletes the record when the file is gone or no longer valid. If Samebase blocks your host, the service keeps the host name and the time of the block until Samebase removes the block.</p>
+<p>When a sign-in to your site starts, the service reads your client file. It keeps a record of your site: the address of the file, its return addresses, when the record was made, when it last read the file, until when that read counts, and the time of the last sign-in. It also keeps a count of recent sign-in starts for your host. A sign-in after the file's cache time reads the file again. That time is the one that your file sets, at most 24 hours, or 1 hour if it sets none. The service deletes the record 14 days after the last sign-in. If nobody signs in, it deletes the record 24 hours after it last read the file. It also deletes the record when the file is gone or no longer valid. If Samebase blocks your host, the service keeps the host name and the time of the block until Samebase removes the block.</p>
 
 <h2>Your rights</h2>
 <p>Depending on the law where you live, you can request access, correction, deletion, restriction, or a portable copy of your personal information. You can object to processing based on legitimate interests.</p>
