@@ -5,7 +5,8 @@ The public identity broker at `https://login.samebase.com`: a Cloudflare Worker 
 README.md.
 
 - `src/broker.ts` is the Worker: `identityBroker` of the package with `DurableObjectStore`, the
-  connectors `google` and `github`, and `Registration.clientIdMetadataDocuments()` for any host.
+  connectors `google` and `github`, and `Registration.clientIdMetadataDocuments({ hosts: "any" })`
+  for any host.
 - `src/limit.ts` is the one piece of logic of this repository: the limit for each caller on
   `/authorize`, with the Workers rate limiting binding. Its tests are `src/limit.test.ts`. Do not
   add tests that repeat the package's own tests.

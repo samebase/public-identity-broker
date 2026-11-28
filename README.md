@@ -80,8 +80,9 @@ const { sub, email, name } = tokens.claims() ?? {};
 
 `sub` is `google:<Google's id of the user>` or `github:<GitHub's id of the user>`, the same at every
 broker of this package. The user sees the broker's page with your site's host, and chooses Google or
-GitHub there. The broker reads your file at the first sign-in, and again after its
-`Cache-Control: max-age` (1 hour without one, at most 24 hours). The package README has the
+GitHub there, unless the operator has put your host on the list of hosts that skip the page. The
+broker reads your file at the first sign-in, and again after its `Cache-Control: max-age` (1 hour
+without one, at most 24 hours). The package README has the
 [full rules](https://github.com/samebase/samebase/blob/main/packages/identity-broker/README.md#sign-in-with-a-client-id-metadata-document).
 
 [`examples/better-auth`](./examples/better-auth) is a whole site of this kind: a Cloudflare Worker
@@ -101,6 +102,14 @@ The service is a small deployment of the package: `alchemy.run.ts` is the stack,
 Worker, `src/limit.ts` the limit for each caller, and `src/pages.ts` with `src/legal.ts` the pages.
 For your own broker, copy this repository, set your host in `src/broker.ts`, write your own pages,
 and set the values of [Operate](#operate).
+
+### Run a private copy
+
+A copy of this repository accepts sites from each domain, on the copy's own Google client, because
+of `hosts: "any"` in `src/broker.ts`. To accept only your own sites, name your domains:
+`hosts: ["example.com", "*.example.com"]`. To send those sites straight to the provider with no
+broker page, add `skipSignInPage: ["example.com", "*.example.com"]`. The package README has the
+[rules](https://github.com/samebase/samebase/blob/main/packages/identity-broker/README.md#the-cimd-layer).
 
 ## Operate
 
@@ -133,6 +142,12 @@ is at `https://login.samebase.com/moderation/`, with the moderation key as a Bea
 `POST /moderation/host-blocks` with `{ "action": "block", "host": "bad.example" }` stops every
 sign-in of the sites on that host; `"unblock"` removes the block. `GET /moderation/host-blocks`
 lists the blocks, and `GET /moderation/clients` lists the newest sites.
+
+`POST /moderation/sign-in-page-hosts` with `{ "pattern": "example.com", "skip": true }` lets the
+sites on that host skip the broker's page: a sign-in with one provider in `connector` goes straight
+to it. `"skip": false` removes the pattern, and `GET /moderation/sign-in-page-hosts` lists the
+patterns. A pattern is a host, or `*.` and a host for each subdomain. A wildcard over a public
+suffix, such as `*.workers.dev`, is refused.
 
 ### Rotate the signing keys
 
