@@ -133,8 +133,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           URL: ${{ steps.deploy.outputs.url }}
           SHA: ${{ github.event.pull_request.head.sha }}
+          ACTION: ${{ github.event.action }}
         run: |
-          if [ "${{ github.event.action }}" = closed ]; then
+          if [ "$ACTION" = closed ]; then
             body="Preview of the pages: removed."
           else
             body=$(printf 'Preview of the pages at %s: [home](%s/), [terms](%s/terms), [privacy](%s/privacy). No sign-in.' "${SHA:0:7}" "$URL" "$URL" "$URL")
