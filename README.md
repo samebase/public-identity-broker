@@ -1,16 +1,25 @@
-# public-identity-broker
+# Samebase Login
 
-Google and GitHub sign-in for any site, with no registration and no client secret. The broker runs
-at `https://login.samebase.com`. A site's `client_id` is the address of a small JSON file on the
-site's own host
+Google and GitHub sign-in for any site, with no registration and no client secret. Samebase Login is
+the public service at `https://login.samebase.com`. A site's `client_id` is the address of a small
+JSON file on the site's own host
 ([OAuth Client ID Metadata Document](https://www.ietf.org/archive/id/draft-ietf-oauth-client-id-metadata-document-03.html)).
-The broker keeps no user accounts: the site gets a standard OpenID Connect `id_token` and owns its
+The service keeps no user accounts: the site gets a standard OpenID Connect `id_token` and owns its
 users.
 
-The broker is [`@samebase/identity-broker`](https://www.npmjs.com/package/@samebase/identity-broker)
-with its CIMD layer, on a Cloudflare Worker, plus the settings of this repository. It is a shared
-service under [its own terms](https://login.samebase.com/terms) and
-[privacy notice](https://login.samebase.com/privacy).
+This repository holds:
+
+- **The service:** the Cloudflare Worker at `login.samebase.com`, under
+  [its own terms](https://login.samebase.com/terms) and
+  [privacy notice](https://login.samebase.com/privacy).
+- **The guide:** [Add sign-in to your site](#add-sign-in-to-your-site), and a whole example site in
+  [`examples/better-auth`](./examples/better-auth).
+
+The software is the identity broker,
+[`@samebase/identity-broker`](https://www.npmjs.com/package/@samebase/identity-broker), with its
+CIMD layer. Its source is in
+[samebase/samebase](https://github.com/samebase/samebase/tree/main/packages/identity-broker). To run
+it on your own host, see [Run your own](#run-your-own).
 
 ## Add sign-in to your site
 
@@ -85,6 +94,13 @@ Add `connector` to the authorize address, with one provider or several separated
 shows every provider. The broker refuses a name it does not have. It is not a standard OpenID
 Connect parameter. With `openid-client`, add `connector: "google"` to the parameters of
 `buildAuthorizationUrl`.
+
+## Run your own
+
+The service is a small deployment of the package: `alchemy.run.ts` is the stack, `src/broker.ts` the
+Worker, `src/limit.ts` the limit for each caller, and `src/pages.ts` with `src/legal.ts` the pages.
+For your own broker, copy this repository, set your host in `src/broker.ts`, write your own pages,
+and set the values of [Operate](#operate).
 
 ## Operate
 

@@ -30,6 +30,7 @@ const style = `
 
   .home { display: grid; min-height: 100svh; place-items: center; }
   .home .frame { max-width: 38rem; padding: 2rem 0; text-align: center; }
+  .home .name { margin: 0 0 1rem; font-weight: 600; }
   .home h1 { font-size: clamp(1.75rem, 5vw, 2.25rem); }
   .home footer { justify-content: center; }
   .lead { margin: 1rem 0 0; color: var(--muted); font-size: 1.0625rem; }
@@ -89,7 +90,7 @@ const textPage = (page: {
     kind: "text",
     title: page.title,
     description: page.description,
-    body: `<a class="back" href="/">login.samebase.com</a>
+    body: `<a class="back" href="/">Samebase Login</a>
 <h1>${page.title}</h1>
 <p class="date">${page.date}</p>
 ${page.body}`,
@@ -100,10 +101,11 @@ const pages = new Map([
     "/",
     document({
       kind: "home",
-      title: "login.samebase.com",
+      title: "Samebase Login",
       description:
         "Google and GitHub sign-in for any site, with no registration and no client secret.",
-      body: `<h1>Google and GitHub sign-in for any site</h1>
+      body: `<p class="name">Samebase Login</p>
+<h1>Google and GitHub sign-in for any site</h1>
 <p class="lead">An OpenID Connect provider that implements <a href="https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/">OAuth Client ID Metadata Documents</a>: your site's client id is the URL of a JSON file on your site. No registration, no client secret.</p>
 <div class="cta">
 <a class="button" href="${REPOSITORY}#add-sign-in-to-your-site">Read the guide</a>
