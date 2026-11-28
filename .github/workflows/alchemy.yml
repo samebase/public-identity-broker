@@ -11,7 +11,7 @@ on:
 permissions: { contents: read }
 jobs:
   alchemy:
-    uses: samebase/samebase/.github/workflows/alchemy-deploy.yml@64775b3cf0ddb3620b34f2287964a16233ab8ba7
+    uses: samebase/samebase/.github/workflows/alchemy-deploy.yml@9b78310c6a5077d2eeed4940d7ea1653fd6ce3d1
     permissions: { contents: read, pull-requests: write }
     with: { node-version: "26" }
     secrets:
