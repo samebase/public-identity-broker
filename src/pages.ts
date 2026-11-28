@@ -97,7 +97,7 @@ ${page.body}`,
   });
 
 /** The HTML of each page, by path. */
-export const pages = new Map([
+const pages = new Map([
   [
     "/",
     document({

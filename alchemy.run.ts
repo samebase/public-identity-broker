@@ -12,6 +12,7 @@ import { withRunRecord } from "@samebase/alchemy-kit/run-record";
 import * as Alchemy from "alchemy";
 import { Config, Effect } from "effect";
 import Broker from "./src/broker.ts";
+import PagesPreview from "./src/preview.ts";
 
 /** The GitHub repository, `owner/name`: GITHUB_REPOSITORY in Actions, else the origin remote. */
 const repository =
@@ -30,10 +31,7 @@ export default Alchemy.Stack(
     const { stage } = yield* Alchemy.Stack;
     // A preview has only the pages: Google and GitHub accept only the callback address of prod.
     if (/^pr-\d+$/.test(stage)) {
-      const preview = yield* Cloudflare.Worker("PagesPreview", {
-        main: "./src/preview.ts",
-        name: `public-identity-broker-${stage}`,
-      });
+      const preview = yield* PagesPreview;
       return { url: preview.url };
     }
     if (stage !== "prod") {
