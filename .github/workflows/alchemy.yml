@@ -1,19 +1,22 @@
-# Deploys the broker with Alchemy (alchemy.run.ts): a push to main, or Run workflow on main after a
-# secret changed, deploys the stage `prod`, the Worker at https://login.samebase.com, and nothing
-# else. No pull request gets a preview: a provider accepts only the exact callback address. The state is
-# in the `alchemy-state-store` project of the Convex team, under the stack name GITHUB_REPOSITORY.
-# Only the Alchemy step gets the secrets.
+# Deploys with Alchemy (alchemy.run.ts). A push to main, or Run workflow on main after a secret
+# changed, deploys the stage `prod`, the Worker at https://login.samebase.com. A pull request from a
+# branch of this repository gets a preview of the pages only, the stage `pr-<number>` on workers.dev,
+# with its address in a comment; closing the pull request destroys it. The preview has no sign-in:
+# a provider accepts only the exact callback address. The state is in the `alchemy-state-store`
+# project of the Convex team, under the stack name GITHUB_REPOSITORY. Only the Alchemy steps get the
+# secrets.
 name: alchemy
 on:
   push: { branches: [main] }
+  pull_request: { types: [opened, synchronize, reopened, closed] }
   workflow_dispatch:
 permissions: { contents: read }
-# One run at a time: the state store has no lock. A newer push waits, so the last deploy is the
+# One run at a time: the state store has no lock. A newer run waits, so the last deploy is the
 # newest commit.
-concurrency: { group: alchemy-prod, queue: max, cancel-in-progress: false }
+concurrency: { group: alchemy, queue: max, cancel-in-progress: false }
 jobs:
   alchemy:
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -64,3 +67,76 @@ jobs:
           AUTH_GITHUB_CLIENT_SECRET: ${{ secrets.AUTH_GITHUB_CLIENT_SECRET }}
           IDENTITY_BROKER_KEYS: ${{ secrets.IDENTITY_BROKER_KEYS }}
           IDENTITY_BROKER_MODERATION_KEY: ${{ secrets.IDENTITY_BROKER_MODERATION_KEY }}
+
+  # Forks and bots get no secrets or no preview.
+  preview:
+    if: >-
+      github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name ==
+      github.repository && github.event.pull_request.user.type != 'Bot'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions: { contents: read, pull-requests: write }
+    env:
+      STAGE: pr-${{ github.event.pull_request.number }}
+      PR: ${{ github.event.pull_request.number }}
+    steps:
+      - name: Skip without the deploy tokens
+        id: keys
+        env:
+          CONVEX: ${{ secrets.CONVEX_ACCESS_TOKEN }}
+          CLOUDFLARE: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$CONVEX" ] || [ -z "$CLOUDFLARE" ]; then
+            echo "::notice::No preview: set CONVEX_ACCESS_TOKEN and CLOUDFLARE_API_TOKEN (README, Operate)."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+      # A closed pull request may have no merge commit, so its destroy runs the stack of main.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.keys.outputs.skip != 'true'
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.action == 'closed' && github.event.pull_request.base.ref || '' }}
+      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6
+        if: steps.keys.outputs.skip != 'true'
+        with: { version: 12.16.1 }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: steps.keys.outputs.skip != 'true'
+        with: { node-version: 26, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+        if: steps.keys.outputs.skip != 'true'
+      - name: Deploy the preview
+        id: deploy
+        if: steps.keys.outputs.skip != 'true' && github.event.action != 'closed'
+        shell: bash
+        run: |
+          pnpm exec alchemy deploy --stage "$STAGE" --yes --no-input 2>&1 | tee "$RUNNER_TEMP/deploy.log"
+          url=$(grep -o -E "https://public-identity-broker-$STAGE\.[a-z0-9-]+\.workers\.dev" "$RUNNER_TEMP/deploy.log" | tail -1)
+          if [ -z "$url" ]; then
+            echo "::error::The deploy printed no workers.dev address."
+            exit 1
+          fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+        env:
+          CONVEX_ACCESS_TOKEN: ${{ secrets.CONVEX_ACCESS_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Destroy the preview
+        if: steps.keys.outputs.skip != 'true' && github.event.action == 'closed'
+        run: pnpm exec alchemy destroy --stage "$STAGE" --yes --no-input
+        env:
+          CONVEX_ACCESS_TOKEN: ${{ secrets.CONVEX_ACCESS_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Comment the address
+        if: steps.keys.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          URL: ${{ steps.deploy.outputs.url }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "${{ github.event.action }}" = closed ]; then
+            body="Preview of the pages: removed."
+          else
+            body=$(printf 'Preview of the pages at %s: [home](%s/), [terms](%s/terms), [privacy](%s/privacy). No sign-in.' "${SHA:0:7}" "$URL" "$URL" "$URL")
+          fi
+          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --edit-last --create-if-none --body "$body"

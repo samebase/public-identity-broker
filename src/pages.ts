@@ -96,7 +96,8 @@ const textPage = (page: {
 ${page.body}`,
   });
 
-const pages = new Map([
+/** The HTML of each page, by path. */
+export const pages = new Map([
   [
     "/",
     document({

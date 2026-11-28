@@ -106,8 +106,10 @@ and set the values of [Operate](#operate).
 
 `.github/workflows/alchemy.yml` deploys the stack of `alchemy.run.ts`, one stage `prod`, on each
 push to `main`, or by hand with **Actions**, **alchemy**, **Run workflow**. Saving a secret does not
-start a run. The state is in the team's Convex store, under the stack name `<owner>/<repository>`.
-Pull requests get no preview deploy: a provider accepts only the exact callback address.
+start a run. The state is in the team's Convex store, under the stack name `<owner>/<repository>`. A
+pull request from a branch of this repository gets a preview of the pages only (`/`, `/terms`,
+`/privacy`) on workers.dev, with its address in a comment. Closing it removes the preview. A preview
+has no sign-in: a provider accepts only the exact callback address.
 
 The repository settings (**Settings**, **Secrets and variables**, **Actions**):
 
