@@ -43,7 +43,9 @@ const style = `
   .samebase svg { display: inline-block; width: 0.75em; height: 0.75em; margin-right: 0.25em;
     vertical-align: baseline; }
 
-  .home { display: grid; min-height: 100svh; place-items: center; }
+  /* Keep body in normal block flow so browser extensions that inject hidden elements into body
+     (such as LanguageTool) cannot split a body-level grid and cause a layout jump after load. */
+  .home .page { display: grid; min-height: 100svh; place-items: center; }
   .home .frame { max-width: 34rem; padding: 2.5rem 0 2rem; }
   .kicker { display: inline-flex; align-items: center; gap: 0.45rem; margin: 0 0 0.875rem;
     font-size: 0.8125rem; font-weight: 600; color: var(--muted); letter-spacing: -0.01em; }
@@ -118,10 +120,10 @@ const document = (args: {
 <link rel="alternate" type="text/markdown" href="/llms.txt">
 <style>${style}</style>
 </head>
-<body class="${args.kind}"><div class="frame">
+<body class="${args.kind}"><main class="page"><div class="frame">
 ${args.body}
 ${footer(args.extraFooterLinks)}
-</div></body>
+</div></main></body>
 </html>
 `;
 
