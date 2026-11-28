@@ -10,6 +10,8 @@ export interface Env {
 
 const providerId = "samebase";
 const clientPath = "/oauth-client.json";
+// Sign-in answers hold one-time values: no cache keeps them and no Referer header names them.
+const privateHeaders = { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" };
 
 /** The Client ID Metadata Document: the broker reads it, and its address is the `client_id`. */
 export function clientMetadata(origin: string) {
@@ -60,10 +62,15 @@ export default {
       database: env.DB,
       secret: env.BETTER_AUTH_SECRET,
     });
-    if (pathname.startsWith("/api/auth/")) return auth.handler(request);
+    if (pathname.startsWith("/api/auth/")) {
+      const answer = await auth.handler(request);
+      const response = new Response(answer.body, answer);
+      for (const [name, value] of Object.entries(privateHeaders)) response.headers.set(name, value);
+      return response;
+    }
     if (request.method === "POST") {
       if (request.headers.get("Origin") !== origin) return new Response(null, { status: 403 });
-      const headers = new Headers({ Location: "/" });
+      const headers = new Headers({ Location: "/", ...privateHeaders });
       if (pathname === "/sign-in") {
         const result = await auth.api.signInSocial({
           headers: request.headers,
@@ -99,7 +106,7 @@ export default {
 ${body}
 </body>
 </html>`,
-      { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } },
+      { headers: { "Content-Type": "text/html; charset=utf-8", ...privateHeaders } },
     );
   },
 };
