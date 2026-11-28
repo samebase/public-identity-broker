@@ -106,16 +106,16 @@ and set the values of [Operate](#operate).
 
 `.github/workflows/alchemy.yml` deploys the stack of `alchemy.run.ts`, one stage `prod`, on each
 push to `main`, or by hand with **Actions**, **alchemy**, **Run workflow**. Saving a secret does not
-start a run. The state is in the team's Convex store, under the stack name `<owner>/<repository>`. A
-pull request from a branch of this repository gets a preview of the pages only (`/`, `/terms`,
-`/privacy`) on workers.dev, with its address in a comment. Closing it removes the preview. A preview
-has no sign-in: a provider accepts only the exact callback address.
+start a run. The state is in the Cloudflare account's state store (Alchemy's `alchemy-state-store`
+Worker), under the stack name `<owner>/<repository>`. A pull request from a branch of this
+repository gets a preview of the pages only (`/`, `/terms`, `/privacy`) on workers.dev, with its
+address in a comment. Closing it removes the preview. A preview has no sign-in: a provider accepts
+only the exact callback address.
 
 The repository settings (**Settings**, **Secrets and variables**, **Actions**):
 
 | Name                             | Kind     | Value                                                                                                                                                                                                                  |
 | -------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CONVEX_ACCESS_TOKEN`            | secret   | A Convex team access token of the team that holds `alchemy-state-store`.                                                                                                                                               |
 | `CLOUDFLARE_API_TOKEN`           | secret   | A Cloudflare account token: Workers Scripts Write and Account Settings Read on the account, and Workers Routes Write, DNS Write and Zone Read on the zone `samebase.com`.                                              |
 | `CLOUDFLARE_ACCOUNT_ID`          | variable | The account that holds the zone `samebase.com`.                                                                                                                                                                        |
 | `GOOGLE_CLIENT_ID`               | secret   | A Web application client in the Google Auth Platform, with the redirect URI `https://login.samebase.com/connectors/google/callback`.                                                                                   |
@@ -163,9 +163,8 @@ verifying.
   of who signed in.
 - Workers Logs: one JSON line for each event, with no invocation logs, because a callback address
   carries the provider's code.
-- Alchemy keeps the Worker's secrets in the state store, sealed (AES-256-GCM). A holder of the team
-  token can read them: treat `CONVEX_ACCESS_TOKEN` and `CLOUDFLARE_API_TOKEN` as administrator
-  credentials.
+- Alchemy keeps the Worker's secrets in the state store, encrypted at rest. A holder of the
+  Cloudflare token can read them: treat `CLOUDFLARE_API_TOKEN` as an administrator credential.
 
 The Worker's name `public-identity-broker` is the address of all the broker's data: a new name
 starts with empty storage.

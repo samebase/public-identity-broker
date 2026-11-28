@@ -1,14 +1,14 @@
 // The stack of the public identity broker. The stage `prod` deploys the Worker of src/broker.ts at
 // https://login.samebase.com. A stage `pr-<number>` deploys only the pages (src/preview.ts) on
-// workers.dev. The stack is named after the repository; its state is in the team's Convex store
-// (`alchemy-state-store`). A run needs CONVEX_ACCESS_TOKEN, CLOUDFLARE_API_TOKEN and
-// CLOUDFLARE_ACCOUNT_ID; `prod` also needs the broker's secrets GOOGLE_CLIENT_ID,
-// GOOGLE_CLIENT_SECRET, AUTH_GITHUB_CLIENT_ID, AUTH_GITHUB_CLIENT_SECRET, IDENTITY_BROKER_KEYS and
+// workers.dev. The stack is named after the repository; its state is in the Cloudflare account's
+// state store (`alchemy-state-store`). A run needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID;
+// `prod` also needs the broker's secrets GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET,
+// AUTH_GITHUB_CLIENT_ID, AUTH_GITHUB_CLIENT_SECRET, IDENTITY_BROKER_KEYS and
 // IDENTITY_BROKER_MODERATION_KEY.
 import { execFileSync } from "node:child_process";
 import process from "node:process";
 import * as Cloudflare from "@alchemy.run/cloudflare";
-import * as Convex from "@samebase/alchemy-convex";
+import { withRunRecord } from "@samebase/alchemy-kit/run-record";
 import * as Alchemy from "alchemy";
 import { Config, Effect } from "effect";
 import Broker from "./src/broker.ts";
@@ -25,7 +25,7 @@ if (repository === undefined) {
 
 export default Alchemy.Stack(
   repository,
-  { providers: Cloudflare.providers(), state: Convex.withRunRecord(Convex.state()) },
+  { providers: Cloudflare.providers(), state: withRunRecord(Cloudflare.state()) },
   Effect.gen(function* () {
     const { stage } = yield* Alchemy.Stack;
     // A preview has only the pages: Google and GitHub accept only the callback address of prod.

@@ -9,10 +9,10 @@ README.md.
 - `src/limit.ts` is the one piece of logic of this repository: the limit for each caller on
   `/authorize`, with the Workers rate limiting binding. Its tests are `src/limit.test.ts`. Do not
   add tests that repeat the package's own tests.
-- `alchemy.run.ts` deploys the broker as the stage `prod`. The state is in the team's Convex store,
-  under the stack name of the repository. `.github/workflows/alchemy.yml` deploys it on a push to
-  `main`. A pull request gets the stage `pr-<number>`: only the pages (`src/preview.ts`) on
-  workers.dev, with no sign-in, because a provider accepts only the exact callback address.
+- `alchemy.run.ts` deploys the broker as the stage `prod`. The state is in the Cloudflare account's
+  state store, under the stack name of the repository. `.github/workflows/alchemy.yml` deploys it on
+  a push to `main`. A pull request gets the stage `pr-<number>`: only the pages (`src/preview.ts`)
+  on workers.dev, with no sign-in, because a provider accepts only the exact callback address.
 - The Worker's name, `public-identity-broker`, and the package's Durable Object names are the
   address of all the broker's data. Do not rename them.
 - The secrets `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `AUTH_GITHUB_CLIENT_ID`,

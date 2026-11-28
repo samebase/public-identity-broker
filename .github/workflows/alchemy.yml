@@ -2,9 +2,8 @@
 # changed, deploys the stage `prod`, the Worker at https://login.samebase.com. A pull request from a
 # branch of this repository gets a preview of the pages only, the stage `pr-<number>` on workers.dev,
 # with its address in a comment; closing the pull request destroys it. The preview has no sign-in:
-# a provider accepts only the exact callback address. The state is in the `alchemy-state-store`
-# project of the Convex team, under the stack name GITHUB_REPOSITORY. Only the Alchemy steps get the
-# secrets.
+# a provider accepts only the exact callback address. The state is in the Cloudflare account's
+# state store, under the stack name GITHUB_REPOSITORY. Only the Alchemy steps get the secrets.
 name: alchemy
 on:
   push: { branches: [main] }
@@ -20,16 +19,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      # A repository without the two deploy tokens deploys nothing and says so before anything is
+      # A repository without the deploy token deploys nothing and says so before anything is
       # installed.
-      - name: Skip without the deploy tokens
+      - name: Skip without the deploy token
         id: keys
         env:
-          CONVEX: ${{ secrets.CONVEX_ACCESS_TOKEN }}
           CLOUDFLARE: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
-          if [ -z "$CONVEX" ] || [ -z "$CLOUDFLARE" ]; then
-            echo "::notice::No deploy: set CONVEX_ACCESS_TOKEN and CLOUDFLARE_API_TOKEN (README, Operate)."
+          if [ -z "$CLOUDFLARE" ]; then
+            echo "::notice::No deploy: set CLOUDFLARE_API_TOKEN (README, Operate)."
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -58,7 +56,6 @@ jobs:
         if: steps.keys.outputs.skip != 'true'
         run: pnpm exec alchemy deploy --stage prod --yes --no-input
         env:
-          CONVEX_ACCESS_TOKEN: ${{ secrets.CONVEX_ACCESS_TOKEN }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
@@ -80,14 +77,13 @@ jobs:
       STAGE: pr-${{ github.event.pull_request.number }}
       PR: ${{ github.event.pull_request.number }}
     steps:
-      - name: Skip without the deploy tokens
+      - name: Skip without the deploy token
         id: keys
         env:
-          CONVEX: ${{ secrets.CONVEX_ACCESS_TOKEN }}
           CLOUDFLARE: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
-          if [ -z "$CONVEX" ] || [ -z "$CLOUDFLARE" ]; then
-            echo "::notice::No preview: set CONVEX_ACCESS_TOKEN and CLOUDFLARE_API_TOKEN (README, Operate)."
+          if [ -z "$CLOUDFLARE" ]; then
+            echo "::notice::No preview: set CLOUDFLARE_API_TOKEN (README, Operate)."
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
       # A closed pull request may have no merge commit, so its destroy runs the stack of main.
@@ -117,14 +113,12 @@ jobs:
           fi
           echo "url=$url" >> "$GITHUB_OUTPUT"
         env:
-          CONVEX_ACCESS_TOKEN: ${{ secrets.CONVEX_ACCESS_TOKEN }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
       - name: Destroy the preview
         if: steps.keys.outputs.skip != 'true' && github.event.action == 'closed'
         run: pnpm exec alchemy destroy --stage "$STAGE" --yes --no-input
         env:
-          CONVEX_ACCESS_TOKEN: ${{ secrets.CONVEX_ACCESS_TOKEN }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
       - name: Comment the address
