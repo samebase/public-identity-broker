@@ -80,9 +80,10 @@ const { sub, email, name } = tokens.claims() ?? {};
 
 `sub` is `google:<Google's id of the user>` or `github:<GitHub's id of the user>`, the same at every
 broker of this package. The user sees the broker's page with your site's host, and chooses Google or
-GitHub there, unless the operator has put your host on the list of hosts that skip the page. The
-broker reads your file at the first sign-in, and again after its `Cache-Control: max-age` (1 hour
-without one, at most 24 hours). The package README has the
+GitHub there, unless the operator has put your host on the list of hosts that skip the page. Send
+`prompt=consent` to show the page also then. The broker reads your file at the first sign-in, and
+again after its `Cache-Control: max-age` (1 hour without one, at most 24 hours). The package README
+has the
 [full rules](https://github.com/samebase/samebase/blob/main/packages/identity-broker/README.md#sign-in-with-a-client-id-metadata-document).
 
 [`examples/better-auth`](./examples/better-auth) is a whole site of this kind: a Cloudflare Worker
