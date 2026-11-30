@@ -75,8 +75,6 @@ const style = `
     margin-top: 1.25rem; }
   .dev-link { font-size: 0.875rem; font-weight: 600; color: var(--fg); text-decoration: none; }
   .dev-link:hover { text-decoration: underline; }
-  .secondary { font-size: 0.875rem; font-weight: 500; color: var(--muted); text-decoration: none; }
-  .secondary:hover { color: var(--fg); text-decoration: underline; }
 
   .provenance { margin: 3rem 0 0; padding-top: 1.5rem; border-top: 1px solid var(--line);
     font-size: 0.78125rem; line-height: 1.68; color: var(--muted); }
@@ -195,8 +193,7 @@ const pages = new Map<string, StaticResponse>([
 <p class="prompt-body" id="prompt-text">Add sign-in to my site using <a class="mono url" href="/llms.txt">https://login.samebase.com/llms.txt</a></p>
 </div>
 <div class="cta">
-<a class="dev-link" href="${REPOSITORY}#add-sign-in-to-your-site">Developer guide &rarr;</a>
-<a class="secondary" href="${ENGINE_REPOSITORY}">Source on GitHub</a>
+<a class="dev-link" href="${REPOSITORY}">Guide and source on GitHub &rarr;</a>
 </div>
 <p class="provenance">Open-source OpenID Connect provider implementing the IETF <a href="https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/">OAuth Client ID Metadata Document</a> draft, tested against the <a href="${ENGINE_REPOSITORY}/test/conformance">OpenID conformance suite</a>.</p>`,
         script: copyPromptScript,
