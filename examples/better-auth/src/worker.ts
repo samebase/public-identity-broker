@@ -27,6 +27,9 @@ export function clientMetadata(origin: string) {
 export function authOptions(origin: string) {
   return {
     baseURL: origin,
+    user: { deleteUser: { enabled: true } },
+    // A session of any age may delete its user: there is no password to confirm with.
+    session: { freshAge: 0 },
     plugins: [
       genericOAuth({
         config: [
@@ -82,6 +85,16 @@ export default {
       } else if (pathname === "/sign-out") {
         const result = await auth.api.signOut({ headers: request.headers, returnHeaders: true });
         for (const cookie of result.headers.getSetCookie()) headers.append("Set-Cookie", cookie);
+      } else if (pathname === "/delete-account") {
+        // Removes the user, each of their sessions, and the account with the tokens of the sign-in.
+        if (await auth.api.getSession({ headers: request.headers })) {
+          const result = await auth.api.deleteUser({
+            headers: request.headers,
+            body: {},
+            returnHeaders: true,
+          });
+          for (const cookie of result.headers.getSetCookie()) headers.append("Set-Cookie", cookie);
+        }
       } else {
         return new Response("Not found", { status: 404 });
       }
@@ -94,7 +107,8 @@ export default {
       ? `<p>${escape(session.user.name)}</p>
 <p>${escape(session.user.email)}</p>
 <p>This site keeps your name, email address and the address of your picture in its own database.</p>
-<form method="post" action="/sign-out"><button>Sign out</button></form>`
+<form method="post" action="/sign-out"><button>Sign out</button></form>
+<form method="post" action="/delete-account"><button>Delete my account</button></form>`
       : `<form method="post" action="/sign-in"><button>Sign in with Google</button></form>`;
     return new Response(
       `<!doctype html>
