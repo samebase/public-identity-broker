@@ -107,7 +107,8 @@ export default {
 ${body}
 </body>
 </html>`,
-      { headers: { "Content-Type": "text/html; charset=utf-8", ...privateHeaders } },
+      // No `Referrer-Policy: no-referrer` here: a browser then sends the forms with `Origin: null`.
+      { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } },
     );
   },
 };
