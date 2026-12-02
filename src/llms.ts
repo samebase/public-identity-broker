@@ -42,7 +42,7 @@ export const llmsTxt = `# Samebase Login
 ## Examples and links
 
 - [Guide and README](https://github.com/samebase/public-identity-broker#readme): \`openid-client\` snippet and full setup instructions
-- [Better Auth + Cloudflare Workers + D1 example](https://github.com/samebase/public-identity-broker/tree/main/examples/better-auth): complete working app using \`genericOAuth\` with \`connector=google\`
+- [Better Auth + Cloudflare Workers + D1 example](https://github.com/samebase/public-identity-broker/tree/main/examples/better-auth): complete working app using \`genericOAuth\` with \`connector=google\`, live at https://better-auth-example.tsx.md
 - [OpenID Configuration](https://login.samebase.com/.well-known/openid-configuration): live OIDC discovery metadata
 - [Privacy Notice](https://login.samebase.com/privacy) and [Terms](https://login.samebase.com/terms)
 - [Self-hostable engine (@samebase/identity-broker)](https://github.com/samebase/samebase/tree/main/packages/identity-broker): Apache-2.0 source and full CIMD specification notes

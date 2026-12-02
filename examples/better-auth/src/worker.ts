@@ -93,6 +93,7 @@ export default {
     const body = session
       ? `<p>${escape(session.user.name)}</p>
 <p>${escape(session.user.email)}</p>
+<p>This site keeps your name, email address and the address of your picture in its own database.</p>
 <form method="post" action="/sign-out"><button>Sign out</button></form>`
       : `<form method="post" action="/sign-in"><button>Sign in with Google</button></form>`;
     return new Response(
