@@ -14,6 +14,9 @@ README.md.
   state store, under the stack name of the repository. `.github/workflows/alchemy.yml` deploys it on
   a push to `main`. A pull request gets the stage `pr-<number>`: only the pages (`src/preview.ts`)
   on workers.dev, with no sign-in, because a provider accepts only the exact callback address.
+- The stage `prod` also deploys `examples/better-auth` as the demo at
+  `https://better-auth-example.tsx.md`, with its own D1 database. The example folder stays free of
+  Samebase-specific code.
 - The Worker's name, `public-identity-broker`, and the package's Durable Object names are the
   address of all the broker's data. Do not rename them.
 - The secrets `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `AUTH_GITHUB_CLIENT_ID`,

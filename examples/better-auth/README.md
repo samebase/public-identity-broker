@@ -3,7 +3,7 @@
 A Cloudflare Worker that signs in with Google through `https://login.samebase.com`, with
 [Better Auth](https://www.better-auth.com) and its Generic OAuth plugin. Users and sessions are in
 D1. There is no registration and no client secret: the site's `client_id` is the address of its
-`/oauth-client.json`.
+`/oauth-client.json`. It is live at `https://better-auth-example.tsx.md`.
 
 - `src/worker.ts`: the client file, the Better Auth options, and the page.
 - `alchemy.run.ts`: the Worker and its D1 database, deployed with [Alchemy](https://alchemy.run).

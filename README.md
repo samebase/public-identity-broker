@@ -87,7 +87,8 @@ has the
 [full rules](https://github.com/samebase/samebase/blob/main/packages/identity-broker/README.md#sign-in-with-a-client-id-metadata-document).
 
 [`examples/better-auth`](./examples/better-auth) is a whole site of this kind: a Cloudflare Worker
-with [Better Auth](https://www.better-auth.com), users in D1, and one command to deploy.
+with [Better Auth](https://www.better-auth.com), users in D1, and one command to deploy. It is live
+at `https://better-auth-example.tsx.md`.
 
 ### Show only some providers
 
@@ -120,20 +121,22 @@ start a run. The state is in the Cloudflare account's state store (Alchemy's `al
 Worker), under the stack name `<owner>/<repository>`. A pull request from a branch of this
 repository gets a preview of the pages only (`/`, `/terms`, `/privacy`) on workers.dev, with its
 address in a comment. Closing it removes the preview. A preview has no sign-in: a provider accepts
-only the exact callback address.
+only the exact callback address. `prod` also deploys `examples/better-auth` as the demo at
+`https://better-auth-example.tsx.md`, with its own D1 database.
 
 The repository settings (**Settings**, **Secrets and variables**, **Actions**):
 
-| Name                             | Kind     | Value                                                                                                                                                                                                                  |
-| -------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CLOUDFLARE_API_TOKEN`           | secret   | A Cloudflare account token: Workers Scripts Write, Account Settings Read and Secrets Store Write (the state store's key) on the account, and Workers Routes Write, DNS Write and Zone Read on the zone `samebase.com`. |
-| `CLOUDFLARE_ACCOUNT_ID`          | variable | The account that holds the zone `samebase.com`.                                                                                                                                                                        |
-| `GOOGLE_CLIENT_ID`               | secret   | A Web application client in the Google Auth Platform, with the redirect URI `https://login.samebase.com/connectors/google/callback`.                                                                                   |
-| `GOOGLE_CLIENT_SECRET`           | secret   | That client's secret.                                                                                                                                                                                                  |
-| `IDENTITY_BROKER_KEYS`           | secret   | The signing keys: the key set that the package README's [command](https://github.com/samebase/samebase/blob/main/packages/identity-broker/README.md#environment-variables) prints. Keep a copy: GitHub cannot show it. |
-| `AUTH_GITHUB_CLIENT_ID`          | secret   | A GitHub OAuth App (**Settings**, **Developer settings**, **OAuth Apps**) with the callback URL `https://login.samebase.com/connectors/github/callback`.                                                               |
-| `AUTH_GITHUB_CLIENT_SECRET`      | secret   | That app's client secret.                                                                                                                                                                                              |
-| `IDENTITY_BROKER_MODERATION_KEY` | secret   | A long random value, for example from `openssl rand -hex 32`. Keep a copy: it is the Bearer token of the moderation API.                                                                                               |
+| Name                             | Kind     | Value                                                                                                                                                                                                                                                                                                                                      |
+| -------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `CLOUDFLARE_API_TOKEN`           | secret   | A Cloudflare account token: Workers Scripts Write, Account Settings Read and Secrets Store Write (the state store's key) on the account, and Workers Routes Write, DNS Write and Zone Read on the zone `samebase.com`. For the demo, also D1 Write on the account, and Workers Routes Write, DNS Write and Zone Read on the zone `tsx.md`. |
+| `CLOUDFLARE_ACCOUNT_ID`          | variable | The account that holds the zone `samebase.com`.                                                                                                                                                                                                                                                                                            |
+| `GOOGLE_CLIENT_ID`               | secret   | A Web application client in the Google Auth Platform, with the redirect URI `https://login.samebase.com/connectors/google/callback`.                                                                                                                                                                                                       |
+| `GOOGLE_CLIENT_SECRET`           | secret   | That client's secret.                                                                                                                                                                                                                                                                                                                      |
+| `IDENTITY_BROKER_KEYS`           | secret   | The signing keys: the key set that the package README's [command](https://github.com/samebase/samebase/blob/main/packages/identity-broker/README.md#environment-variables) prints. Keep a copy: GitHub cannot show it.                                                                                                                     |
+| `AUTH_GITHUB_CLIENT_ID`          | secret   | A GitHub OAuth App (**Settings**, **Developer settings**, **OAuth Apps**) with the callback URL `https://login.samebase.com/connectors/github/callback`.                                                                                                                                                                                   |
+| `AUTH_GITHUB_CLIENT_SECRET`      | secret   | That app's client secret.                                                                                                                                                                                                                                                                                                                  |
+| `IDENTITY_BROKER_MODERATION_KEY` | secret   | A long random value, for example from `openssl rand -hex 32`. Keep a copy: it is the Bearer token of the moderation API.                                                                                                                                                                                                                   |
+| `BETTER_AUTH_SECRET`             | secret   | A long random value, for example from `openssl rand -hex 32`. It signs the demo's session cookies.                                                                                                                                                                                                                                         |
 
 ### Block a host
 
