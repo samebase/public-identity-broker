@@ -26,7 +26,8 @@ D1. There is no registration and no client secret: the site's `client_id` is the
 
 3. `pnpm run deploy` in this folder. The first run asks you to sign in to Cloudflare.
 
-Open the address and choose **Sign in with Google**. `pnpm run destroy` removes the Worker and its
+Open the address and choose **Sign in with Google**. **Delete my account** removes the user, their
+sessions and their account from the database. `pnpm run destroy` removes the Worker and its
 database.
 
 ## The client file
